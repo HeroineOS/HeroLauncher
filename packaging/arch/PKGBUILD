@@ -1,0 +1,45 @@
+# Maintainer: HeroineOS <https://github.com/HeroineOS>
+#
+# Arch Linux package of herolauncher, built from this checkout:
+#   cd packaging/arch && makepkg -si
+# CI builds it for x86_64 and attaches it to the releases (see
+# .github/workflows/build.yml).
+pkgname=herolauncher
+pkgver=0.2.9
+pkgrel=1
+pkgdesc="A lightweight app launcher for Wayland (and X11), built on HeroUI"
+arch=('x86_64' 'aarch64')
+url="https://github.com/HeroineOS/HeroLauncher"
+license=('MIT OR Apache-2.0')
+depends=('glibc' 'gcc-libs' 'cairo' 'dbus' 'glib2' 'pango' 'wayland' 'libx11'
+         'libxcursor' 'libxfixes' 'libxinerama' 'libxkbcommon')
+makedepends=('cargo' 'cmake' 'git' 'libxext' 'libxft' 'libxrender' 'libglvnd'
+             'wayland-protocols')
+# Cargo.toml sets the release profile (LTO included); FLTK is built by
+# its own CMake.
+options=('!lto' '!debug')
+
+# The checkout this PKGBUILD is in.
+_repo="$(cd "${startdir:-$PWD}/../.." && pwd)"
+
+# The version is Cargo.toml's.
+pkgver() {
+  sed -n 's/^version = "\(.*\)"$/\1/p' "$_repo/Cargo.toml" | head -n 1
+}
+
+build() {
+  cd "$_repo"
+  cargo build --release --locked
+}
+
+check() {
+  cd "$_repo"
+  cargo test --release --locked
+}
+
+package() {
+  cd "$_repo"
+  install -Dm755 target/release/herolauncher "$pkgdir/usr/bin/herolauncher"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/herolauncher/README.md"
+  install -Dm644 res/launcher.toml "$pkgdir/usr/share/doc/herolauncher/examples/launcher.toml"
+}
